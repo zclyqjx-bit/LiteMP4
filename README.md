@@ -4,10 +4,10 @@
 
 ## 下载
 
-前往 [GitHub Releases](https://github.com/zclyqjx-bit/LiteMP4/releases/latest) 下载当前版本（Windows v1.7.3 / Linux 1.1-4）：
+前往 [GitHub Releases](https://github.com/zclyqjx-bit/LiteMP4/releases/latest) 下载当前版本（Windows v1.7.5 / Linux 1.1-4）：
 
-- `LiteMP4-Setup-v1.7.3.exe`：Windows 10/11 64 位安装程序，默认仅为当前用户安装，无需管理员权限。
-- `LiteMP4-Portable-v1.7.3.zip`：Windows 便携版，解压后保留 `LiteMP4.exe` 与同级的 `runtime/` 文件夹。
+- `LiteMP4-Setup-v1.7.5.exe`：Windows 10/11 64 位安装程序，默认仅为当前用户安装，无需管理员权限。
+- `LiteMP4-Portable-v1.7.5.zip`：Windows 便携版，解压后保留 `LiteMP4.exe` 与同级的 `runtime/` 文件夹。
 - `litemp4_1.1-4_all.deb`：Deepin/Debian/Ubuntu 的 Linux 安装包。
 - `LiteMP4-Linux-v1.1-4.zip`：Linux 完整源码包。
 - `SHA256SUMS.txt`：上述四个附件的 SHA-256 校验值。
@@ -95,10 +95,10 @@ GitHub 源码仓库不直接保存超过单文件大小限制的第三方 DLL。
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\build.ps1
 powershell -ExecutionPolicy Bypass -File .\tools\build_installer.ps1
-python .\tools\package_release.py 1.7.3
+python .\tools\package_release.py 1.7.5
 ```
 
-安装程序构建需要 Inno Setup 5/6；便携版打包脚本只需要 Python 标准库。`tools/build_installer.ps1` 会生成适用于 64 位 Windows 10/11 的 `dist/LiteMP4-Setup-v1.7.3.exe`。
+安装程序构建需要 Inno Setup 5/6；便携版打包脚本只需要 Python 标准库。`tools/build_installer.ps1` 会生成适用于 64 位 Windows 10/11 的 `dist/LiteMP4-Setup-v1.7.5.exe`。
 
 ## 开发验证
 
@@ -108,6 +108,10 @@ python .\tools\package_release.py 1.7.3
 python .\tests\ui_smoke_test.py
 python .\tests\video_click_smoke_test.py
 python .\tests\video_click_smoke_test.py --require-mpv "D:\Videos\hevc-main10.mp4"
+python .\tests\pause_resume_render_test.py
+python .\tests\pause_resume_render_test.py --require-mpv "D:\Videos\hevc-main10.mp4"
+python .\tests\tray_restore_render_test.py
+python .\tests\tray_restore_render_test.py --require-mpv "D:\Videos\hevc-main10.mp4"
 python .\tests\playback_rate_smoke_test.py
 python .\tests\playback_rate_smoke_test.py --require-mpv "D:\Videos\hevc-main10.mp4"
 python .\tests\error_smoke_test.py

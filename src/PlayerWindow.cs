@@ -20,8 +20,8 @@ using Microsoft.Win32;
 [assembly: AssemblyTitle("轻播 Lite")]
 [assembly: AssemblyDescription("精简的 Windows 多格式视频播放器")]
 [assembly: AssemblyProduct("轻播 Lite")]
-[assembly: AssemblyVersion("1.7.3.0")]
-[assembly: AssemblyFileVersion("1.7.3.0")]
+[assembly: AssemblyVersion("1.7.5.0")]
+[assembly: AssemblyFileVersion("1.7.5.0")]
 
 namespace LiteMp4
 {
@@ -1560,11 +1560,53 @@ namespace LiteMp4
                 seekBar.Ratio = 0.0;
                 UpdateTimeline();
                 uiTimer.Start();
+                RefreshVideoAfterResume();
             }
             catch (Exception error)
             {
                 ShowMediaError(error);
             }
+        }
+
+        private void RefreshVideoAfterResume()
+        {
+            if (useMpv && mpv != null)
+            {
+                if (mpvHost != null)
+                    mpvHost.RequestRedraw();
+                mpv.RequestVideoRedraw();
+            }
+            else if (media != null)
+            {
+                media.InvalidateVisual();
+            }
+            if (videoArea != null)
+                videoArea.InvalidateVisual();
+        }
+
+        private void RefreshVideoAfterRestore()
+        {
+            if (useMpv && mpvHost != null)
+                mpvHost.NotifyRestored();
+            RefreshVideoAfterResume();
+            NotifyWindowPositionRestored();
+        }
+
+        private void NotifyWindowPositionRestored()
+        {
+            if (!useMpv)
+                return;
+            IntPtr hwnd = new WindowInteropHelper(this).Handle;
+            RECT bounds;
+            if (hwnd == IntPtr.Zero || !GetWindowRect(hwnd, out bounds))
+                return;
+            const uint NoSize = 0x0001;
+            const uint NoZOrder = 0x0004;
+            const uint NoActivate = 0x0010;
+            SetWindowPos(hwnd, IntPtr.Zero, bounds.Left + 1, bounds.Top, 0, 0,
+                NoSize | NoZOrder | NoActivate);
+            SetWindowPos(hwnd, IntPtr.Zero, bounds.Left, bounds.Top, 0, 0,
+                NoSize | NoZOrder | NoActivate);
         }
 
         private void OnMpvPauseChanged(bool paused)
@@ -1678,6 +1720,7 @@ namespace LiteMp4
                     playGlyph.Text = "❚❚";
                     playButton.ToolTip = "暂停 (空格)";
                     uiTimer.Start();
+                    RefreshVideoAfterResume();
                 }
                 UpdateTimeline();
             }
@@ -2229,6 +2272,13 @@ namespace LiteMp4
         }
 
         [DllImport("user32.dll")]
+        private static extern bool GetWindowRect(IntPtr hwnd, out RECT rect);
+
+        [DllImport("user32.dll")]
+        private static extern bool SetWindowPos(IntPtr hwnd, IntPtr insertAfter,
+            int x, int y, int width, int height, uint flags);
+
+        [DllImport("user32.dll")]
         private static extern uint GetDoubleClickTime();
 
         [DllImport("user32.dll")]
@@ -2384,6 +2434,8 @@ namespace LiteMp4
             Topmost = userTopmost;
             Activate();
             Keyboard.Focus(this);
+            Dispatcher.BeginInvoke(DispatcherPriority.Render,
+                new Action(RefreshVideoAfterRestore));
         }
 
         private void ShowTrayMenu()

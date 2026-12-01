@@ -184,6 +184,20 @@ namespace LiteMp4
             SetProperty("pause", paused ? "yes" : "no");
         }
 
+        public void RequestVideoRedraw()
+        {
+            if (disposed || handle == IntPtr.Zero)
+                return;
+            try
+            {
+                CommandAsync("video-redraw");
+            }
+            catch (InvalidOperationException)
+            {
+                // Redraw is best-effort and must not interrupt playback.
+            }
+        }
+
         public void SetVolume(double ratio)
         {
             SetProperty("volume", (Math.Max(0.0, Math.Min(1.0, ratio)) * 100.0)

@@ -1,15 +1,15 @@
 [Setup]
 AppId={{B5F7C9D8-6C2D-4F8A-9F6E-1A2B3C4D5E6F}
 AppName=轻播 Lite
-AppVersion=1.7.3.0
-AppVerName=轻播 Lite 1.7.3
+AppVersion=1.7.5.0
+AppVerName=轻播 Lite 1.7.5
 AppPublisher=沂州小帅
 AppContact=zclyqjx@163.com
 AppComments=轻量多格式视频播放器
 DefaultDirName={userappdata}\LiteMP4
 DefaultGroupName=轻播 Lite
 OutputDir=..\dist
-OutputBaseFilename=LiteMP4-Setup-v1.7.3
+OutputBaseFilename=LiteMP4-Setup-v1.7.5
 SetupIconFile=..\assets\LitePlayer.ico
 LicenseFile=..\LICENSE.txt
 InfoBeforeFile=README.txt
@@ -31,7 +31,7 @@ Uninstallable=yes
 CloseApplications=yes
 Compression=lzma2
 SolidCompression=yes
-VersionInfoVersion=1.7.3.0
+VersionInfoVersion=1.7.5.0
 VersionInfoCompany=沂州小帅
 VersionInfoDescription=轻播 Lite 安装程序
 VersionInfoCopyright=Copyright (C) 2026 沂州小帅

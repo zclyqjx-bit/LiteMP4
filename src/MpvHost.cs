@@ -13,6 +13,7 @@ namespace LiteMp4
         private const int WsClipChildren = 0x02000000;
         private const int SsBlackRect = 0x00000004;
         private const int WmLeftButtonDown = 0x0201;
+        private const int WmSize = 0x0005;
         private int lastClickTick;
 
         public MpvHost()
@@ -58,6 +59,26 @@ namespace LiteMp4
             return base.WndProc(hwnd, message, wParam, lParam, ref handled);
         }
 
+        public void NotifyRestored()
+        {
+            if (Handle == IntPtr.Zero)
+                return;
+            RECT client;
+            if (!GetClientRect(Handle, out client))
+                return;
+            IntPtr dimensions = (IntPtr)((client.Right & 0xFFFF) |
+                ((client.Bottom & 0xFFFF) << 16));
+            SendMessage(Handle, WmSize, IntPtr.Zero, dimensions);
+        }
+
+        public void RequestRedraw()
+        {
+            if (Handle == IntPtr.Zero)
+                return;
+            InvalidateRect(Handle, IntPtr.Zero, false);
+            UpdateWindow(Handle);
+        }
+
         private void Post(Action handler)
         {
             if (handler == null)
@@ -79,5 +100,27 @@ namespace LiteMp4
 
         [DllImport("user32.dll")]
         private static extern uint GetDoubleClickTime();
+
+        [DllImport("user32.dll")]
+        private static extern bool InvalidateRect(IntPtr hwnd, IntPtr rect, bool erase);
+
+        [DllImport("user32.dll")]
+        private static extern bool UpdateWindow(IntPtr hwnd);
+
+        [DllImport("user32.dll")]
+        private static extern bool GetClientRect(IntPtr hwnd, out RECT rect);
+
+        [DllImport("user32.dll")]
+        private static extern IntPtr SendMessage(IntPtr hwnd, int message,
+            IntPtr wParam, IntPtr lParam);
+
+        [StructLayout(LayoutKind.Sequential)]
+        private struct RECT
+        {
+            public int Left;
+            public int Top;
+            public int Right;
+            public int Bottom;
+        }
     }
 }

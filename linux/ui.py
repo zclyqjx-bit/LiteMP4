@@ -7,11 +7,15 @@ import time
 import tkinter as tk
 from tkinter import filedialog, messagebox, ttk
 
-try:  # Optional drag-and-drop support.
+try:  # Drag-and-drop support, system-wide install.
     from tkinterdnd2 import DND_FILES, TkinterDnD
 except ImportError:
-    DND_FILES = None
-    TkinterDnD = None
+    try:  # Vendored copy shipped alongside this file; no pip required.
+        sys.path.insert(0, str(Path(__file__).resolve().parent / "vendor"))
+        from tkinterdnd2 import DND_FILES, TkinterDnD
+    except ImportError:
+        DND_FILES = None
+        TkinterDnD = None
 
 from player_backend import MpvError, MpvProcess, MpvTimeout
 from playlist_model import (
@@ -42,6 +46,7 @@ class LitePlayerApp:
         self.current_path = None
         self.position = 0.0
         self.duration = 0.0
+        self.seek_dragging = False
         self.base_title = "原生播放 · 轻量无广告"
         self.volume = 0.7
         self.muted = False
@@ -56,6 +61,7 @@ class LitePlayerApp:
         self.playing = False
         self.closing = False
         self.poll_tick = 0
+        self.switch_time = 0.0
         self.video_click_after = None
         self.external = os.environ.get("LITEMP4_EXTERNAL") == "1"
         self.sync_log_path = os.environ.get("LITEMP4_SYNC_LOG")
@@ -99,8 +105,19 @@ class LitePlayerApp:
                 return None
         return wrapped
 
+    def activate(self, callback):
+        """Run a control command and return focus to the root window.
+
+        Tk buttons keep keyboard focus after a mouse click; Space would then
+        invoke the focused button in addition to the global play/pause binding
+        (a double toggle that looks like Space does nothing).
+        """
+        self.root.focus_set()
+        return callback()
+
     def make_button(self, parent, text, command, width=0):
-        return tk.Button(parent, text=text, command=self.safe(command), width=width,
+        guarded = self.safe(command)
+        return tk.Button(parent, text=text, command=lambda: self.activate(guarded), width=width,
                          bg=PANEL, fg=TEXT, activebackground=HOVER, activeforeground=TEXT,
                          relief="flat", bd=0, padx=8, pady=4, cursor="hand2", takefocus=0)
 
@@ -120,6 +137,12 @@ class LitePlayerApp:
         tk.Label(titlebar, textvariable=self.file_text, bg=PANEL, fg=MUTED,
                  anchor="center").pack(fill=tk.X, expand=True, padx=10)
         self.make_button(titlebar, "×", self.close, width=3).pack(side=tk.RIGHT, padx=4)
+        statusbar = tk.Frame(outer, bg=PANEL, height=20)
+        statusbar.pack(side=tk.BOTTOM, fill=tk.X)
+        statusbar.pack_propagate(False)
+        self.author_label = tk.Label(statusbar, text="By 沂州小帅  Email:zclyqjx@163.com",
+                                     bg=PANEL, fg=MUTED, font=("TkDefaultFont", 9))
+        self.author_label.pack(side=tk.RIGHT, padx=10)
 
         # Middle area: video on the left, playlist on the right.
         # It is packed after the bottom control bar so the controls always
@@ -136,10 +159,6 @@ class LitePlayerApp:
         for widget in (self.video_frame, self.empty_label):
             widget.bind("<Button-1>", self.on_video_single_click)
             widget.bind("<Double-Button-1>", self.on_video_double_click)
-        if DND_FILES is not None:
-            for widget in (self.video_frame, self.empty_label):
-                widget.drop_target_register(DND_FILES)
-                widget.dnd_bind("<<Drop>>", self.on_drop)
 
         self.playlist_panel = tk.Frame(content, bg=PANEL, width=270)
         self.playlist_panel.pack(side=tk.RIGHT, fill=tk.Y)
@@ -156,7 +175,8 @@ class LitePlayerApp:
                                   relief="flat", highlightthickness=0, activestyle="none",
                                   font=("TkDefaultFont", 11))
         self.listbox.pack(fill=tk.BOTH, expand=True, padx=6, pady=4)
-        self.listbox.bind("<Double-Button-1>", lambda _event: self.play_selected())
+        self.listbox.bind("<Double-Button-1>", self.safe(self.play_item_at))
+        self.listbox.bind("<ButtonRelease-1>", lambda _event: self.root.focus_set())
         self.listbox.bind("<<ListboxSelect>>", lambda _event: self.update_selection_count())
         self.listbox.bind("<Button-3>", self.show_playlist_menu)
         self.playlist_panel.bind("<Button-3>", self.show_playlist_menu)
@@ -167,6 +187,7 @@ class LitePlayerApp:
         self.seek = ttk.Scale(self.controls, from_=0, to=1000, orient=tk.HORIZONTAL,
                               variable=self.seek_var, command=self.safe(self.on_seek_preview))
         self.seek.pack(fill=tk.X, padx=14, pady=(8, 0))
+        self.seek.bind("<ButtonPress-1>", self.on_seek_press)
         self.seek.bind("<ButtonRelease-1>", self.safe(self.on_seek_commit))
         transport = tk.Frame(self.controls, bg=PANEL)
         transport.pack(fill=tk.X, pady=4)
@@ -189,8 +210,18 @@ class LitePlayerApp:
                                       variable=self.volume_var, command=self.safe(self.on_volume_slide),
                                       length=90)
         self.volume_scale.pack(side=tk.RIGHT, padx=3)
-        self.make_button(transport, "⛶", self.toggle_fullscreen, width=3).pack(side=tk.RIGHT, padx=3)
+        self.fullscreen_button = self.make_button(transport, "⛶", self.toggle_fullscreen, width=3)
+        self.fullscreen_button.pack(side=tk.RIGHT, padx=3)
+        self.hint_label = tk.Label(transport, text="空格 播放/暂停   ← → 快退/快进",
+                                   bg=PANEL, fg=MUTED, font=("TkDefaultFont", 9),
+                                   anchor="center")
+        self.hint_label.pack(side=tk.LEFT, fill=tk.X, expand=True, padx=10)
+        self.titlebar = titlebar
+        self.statusbar = statusbar
+        self.content = content
+        self.controls_overlay = False
         content.pack(side=tk.TOP, fill=tk.BOTH, expand=True)
+        self.setup_drop_targets()
 
     def cancel_video_click(self):
         if self.video_click_after is not None:
@@ -210,6 +241,7 @@ class LitePlayerApp:
     def apply_video_click(self):
         self.video_click_after = None
         if self.backend is not None and not self.ended and not self.closing:
+            self.root.focus_set()  # Reclaim keyboard focus from the mpv surface.
             self.toggle_play()
 
     def bind_keys(self):
@@ -239,11 +271,80 @@ class LitePlayerApp:
         }
         for sequence, callback in bindings.items():
             self.root.bind_all(sequence, self.safe(callback))
+        self.root.bind_all("<Motion>", self.on_fullscreen_motion)
+
+    def setup_drop_targets(self):
+        """Every window area accepts drops: playlist appends, others replace."""
+        if DND_FILES is None:
+            return
+        def walk(widget):
+            yield widget
+            for child in widget.winfo_children():
+                yield from walk(child)
+        playlist_widgets = set(walk(self.playlist_panel))
+        for widget in walk(self.root):
+            handler = self.on_playlist_drop if widget in playlist_widgets else self.on_drop
+            try:
+                widget.drop_target_register(DND_FILES)
+                widget.dnd_bind("<<Drop>>", handler)
+            except tk.TclError:
+                pass
+
+    @staticmethod
+    def expand_dropped(paths):
+        expanded = []
+        for item in paths:
+            if Path(item).is_dir():
+                try:
+                    expanded.extend(collect_folder(item))
+                except OSError:
+                    pass
+            else:
+                expanded.append(item)
+        return expanded
 
     def on_drop(self, event):
-        paths = [item for item in self.root.tk.splitlist(event.data) if item]
+        paths = self.expand_dropped(item for item in self.root.tk.splitlist(event.data) if item)
         if paths:
             self.open_files(paths)
+
+    def on_playlist_drop(self, event):
+        paths = self.expand_dropped(item for item in self.root.tk.splitlist(event.data) if item)
+        if paths:
+            self.open_files(paths, append=True)
+
+    def sync_external_path(self, mpv_path):
+        """Files dropped onto the mpv video surface are adopted into the UI.
+
+        mpv owns the embedded X11 sub-window while playing, so a drop there
+        never reaches Tk. Watching the path property keeps both in sync.
+        """
+        if not mpv_path or not self.current_path:
+            return
+        if time.monotonic() - self.switch_time < 3:
+            return  # Our own loadfile is still starting; ignore the stale path.
+        try:
+            if os.path.realpath(mpv_path) == os.path.realpath(self.current_path):
+                return
+        except OSError:
+            return
+        path = Path(mpv_path)
+        if not path.is_file():
+            return
+        path = str(path)
+        self.switch_time = time.monotonic()
+        if path in self.playlist:
+            self.current_index = self.playlist.index(path)
+        else:
+            self.playlist = [path]
+            self.current_index = 0
+        self.current_path = path
+        self.quality_applied = False
+        self.ended = False
+        self.playing = True
+        self.update_file_title()
+        self.update_playlist_view()
+        self.update_play_button()
 
     def show_open_menu(self):
         if not hasattr(self, "open_menu"):
@@ -318,6 +419,7 @@ class LitePlayerApp:
         if not valid:
             self.show_error("没有找到支持的视频文件")
             return
+        start_playback = not append or not self.playlist or self.current_index < 0
         if append:
             self.playlist.extend(valid)
             if self.current_index < 0:
@@ -326,7 +428,7 @@ class LitePlayerApp:
             self.playlist = list(valid)
             self.current_index = 0
         self.update_playlist_view()
-        if self.current_index >= 0:
+        if start_playback and self.current_index >= 0:
             self.open_current()
 
     def open_file(self):
@@ -373,6 +475,7 @@ class LitePlayerApp:
         self.position = 0.0
         self.duration = 0.0
         self.poll_tick = 0  # Force a detailed first poll for fast quality detection.
+        self.switch_time = time.monotonic()
         try:
             if self.backend is None:
                 # Reuse one mpv process for the whole session; switching files
@@ -396,6 +499,15 @@ class LitePlayerApp:
         self.update_file_title()
         self.update_playlist_selection()
         self.update_play_button()
+        self.root.focus_set()  # Space must reach Tk even after mpv grabs focus.
+
+    def play_item_at(self, event):
+        """Double-click switches the current item only; other entries stay."""
+        index = self.listbox.nearest(event.y)
+        if 0 <= index < len(self.playlist) and index != self.current_index:
+            self.current_index = index
+            self.open_current()
+        self.root.focus_set()
 
     def play_selected(self):
         indices = self.selected_indices()
@@ -450,9 +562,13 @@ class LitePlayerApp:
             self.backend.seek(0)
             self.ended = False
             self.backend.set_paused(False)
+            self.playing = True
         else:
             paused = bool(self.backend.get("pause", False))
             self.backend.set_paused(not paused)
+            # Reflect the new state immediately: the next IPC poll may be a
+            # second away, and the button must not lag behind the video.
+            self.playing = paused
         self.update_play_button()
 
     def stop(self):
@@ -479,7 +595,14 @@ class LitePlayerApp:
         position = self.duration * float(value) / 1000.0
         self.time_text.set(f"{self.format_time(position)} / {self.format_time(self.duration)}")
 
+    def on_seek_press(self, _event):
+        # While the user drags the slider, periodic state updates must not
+        # write the playback position back into the slider variable.
+        self.seek_dragging = True
+
     def on_seek_commit(self, _event):
+        self.seek_dragging = False
+        self.root.focus_set()
         if self.backend is not None:
             self.seek_to_ratio(self.seek_var.get() / 1000.0)
 
@@ -491,6 +614,7 @@ class LitePlayerApp:
             self.position = target
 
     def on_volume_slide(self, value):
+        self.root.focus_set()
         self.set_volume(float(value) / 100.0)
 
     def set_volume(self, value):
@@ -559,13 +683,51 @@ class LitePlayerApp:
             self.playlist_before_fullscreen = self.playlist_visible
             self.playlist_visible = False
             self.apply_playlist_visibility()
+            # Clean video-only view: every chrome element disappears.
+            self.titlebar.pack_forget()
+            self.statusbar.pack_forget()
+            self.controls.pack_forget()
+            self.controls.place_forget()
+            self.controls_overlay = False
             self.root.attributes("-fullscreen", True)
             self.root.attributes("-topmost", True)
         else:
             self.root.attributes("-fullscreen", False)
             self.root.attributes("-topmost", self.topmost)
+            self.controls.place_forget()
+            self.controls_overlay = False
+            # Re-pack in the original order so the window layout is restored.
+            self.content.pack_forget()
+            self.titlebar.pack(fill=tk.X)
+            self.statusbar.pack(side=tk.BOTTOM, fill=tk.X)
+            self.controls.pack(side=tk.BOTTOM, fill=tk.X)
+            self.content.pack(side=tk.TOP, fill=tk.BOTH, expand=True)
             self.playlist_visible = self.playlist_before_fullscreen
             self.apply_playlist_visibility()
+
+    def on_fullscreen_motion(self, event):
+        """Bottom-edge hover reveals the transport bar as an overlay."""
+        if not self.fullscreen or self.closing:
+            return
+        height = self.root.winfo_height()
+        y = event.y_root - self.root.winfo_rooty()
+        if y >= height - 48:
+            self.show_fullscreen_controls()
+        elif self.controls_overlay and y < height - max(70, self.controls.winfo_reqheight()) - 24:
+            self.hide_fullscreen_controls()
+
+    def show_fullscreen_controls(self):
+        if self.controls_overlay:
+            return
+        self.controls_overlay = True
+        self.controls.place(relx=0.0, rely=1.0, relwidth=1.0, anchor="sw")
+        self.controls.lift()
+
+    def hide_fullscreen_controls(self):
+        if not self.controls_overlay:
+            return
+        self.controls_overlay = False
+        self.controls.place_forget()
 
     def toggle_playlist(self):
         self.playlist_visible = not self.playlist_visible
@@ -659,6 +821,8 @@ class LitePlayerApp:
                             state["width"] > 1920 or state["height"] > 1080):
                         self.backend.apply_quality(state["width"], state["height"], state["codec"])
                         self.quality_applied = True
+                    if detailed:
+                        self.sync_external_path(state.get("path") or "")
                     if state["eof"]:
                         self.handle_end()
                 else:
@@ -696,7 +860,7 @@ class LitePlayerApp:
         duration = float(state["duration"])
         self.position = position
         self.duration = duration
-        if duration > 0 and not self.seek.focus_get() == self.seek:
+        if duration > 0 and not self.seek_dragging:
             self.seek_var.set(min(1000, max(0, position / duration * 1000)))
         self.time_text.set(f"{self.format_time(position)} / {self.format_time(duration)}")
         self.playing = not state["paused"]

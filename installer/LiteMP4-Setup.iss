@@ -1,15 +1,15 @@
 [Setup]
 AppId={{B5F7C9D8-6C2D-4F8A-9F6E-1A2B3C4D5E6F}
 AppName=轻播 Lite
-AppVersion=1.7.5.0
-AppVerName=轻播 Lite 1.7.5
+AppVersion=1.7.6.0
+AppVerName=轻播 Lite 1.7.6
 AppPublisher=沂州小帅
 AppContact=zclyqjx@163.com
 AppComments=轻量多格式视频播放器
 DefaultDirName={userappdata}\LiteMP4
 DefaultGroupName=轻播 Lite
 OutputDir=..\dist
-OutputBaseFilename=LiteMP4-Setup-v1.7.5
+OutputBaseFilename=LiteMP4-Setup-v1.7.6
 SetupIconFile=..\assets\LitePlayer.ico
 LicenseFile=..\LICENSE.txt
 InfoBeforeFile=README.txt
@@ -31,7 +31,7 @@ Uninstallable=yes
 CloseApplications=yes
 Compression=lzma2
 SolidCompression=yes
-VersionInfoVersion=1.7.5.0
+VersionInfoVersion=1.7.6.0
 VersionInfoCompany=沂州小帅
 VersionInfoDescription=轻播 Lite 安装程序
 VersionInfoCopyright=Copyright (C) 2026 沂州小帅
@@ -61,6 +61,7 @@ Root: HKCU; Subkey: "Software\Classes\.mp4"; ValueType: string; ValueName: ""; V
 Root: HKCU; Subkey: "Software\Classes\.m4v"; ValueType: string; ValueName: ""; ValueData: "LiteMP4.Video"; Flags: uninsdeletevalue; Tasks: mp4association
 Root: HKCU; Subkey: "Software\Classes\LiteMP4.Video"; ValueType: string; ValueName: ""; ValueData: "轻播视频文件"; Flags: uninsdeletekey; Tasks: mp4association
 Root: HKCU; Subkey: "Software\Classes\LiteMP4.Video\DefaultIcon"; ValueType: string; ValueName: ""; ValueData: "{app}\LiteMP4.exe,0"; Flags: uninsdeletevalue; Tasks: mp4association
+Root: HKCU; Subkey: "Software\Classes\LiteMP4.Video\shell\open"; ValueType: string; ValueName: "MultiSelectModel"; ValueData: "Player"; Flags: uninsdeletevalue; Tasks: mp4association
 Root: HKCU; Subkey: "Software\Classes\LiteMP4.Video\shell\open\command"; ValueType: string; ValueName: ""; ValueData: """{app}\LiteMP4.exe"" ""%1"""; Flags: uninsdeletevalue; Tasks: mp4association
 
 [Run]

@@ -20,8 +20,8 @@ using Microsoft.Win32;
 [assembly: AssemblyTitle("轻播 Lite")]
 [assembly: AssemblyDescription("精简的 Windows 多格式视频播放器")]
 [assembly: AssemblyProduct("轻播 Lite")]
-[assembly: AssemblyVersion("1.7.5.0")]
-[assembly: AssemblyFileVersion("1.7.5.0")]
+[assembly: AssemblyVersion("1.7.6.0")]
+[assembly: AssemblyFileVersion("1.7.6.0")]
 
 namespace LiteMp4
 {
@@ -416,7 +416,8 @@ namespace LiteMp4
                 BorderBrush = MakeBrush("#FF2B3540"),
                 BorderThickness = new Thickness(1, 0, 0, 0),
                 Visibility = Visibility.Collapsed,
-                ClipToBounds = true
+                ClipToBounds = true,
+                AllowDrop = true
             };
             Grid.SetRow(playlistPanel, 1);
             Grid.SetColumn(playlistPanel, 1);
@@ -468,6 +469,7 @@ namespace LiteMp4
             ContextMenu playlistMenu = CreatePlaylistContextMenu();
             playlistPanel.ContextMenu = playlistMenu;
             playlistListBox.ContextMenu = playlistMenu;
+            playlistPanel.Drop += OnPlaylistDrop;
         }
 
         private static Style CreatePlaylistItemStyle()
@@ -2148,10 +2150,25 @@ namespace LiteMp4
 
         private void OnDrop(object sender, DragEventArgs e)
         {
-            List<string> files = GetDroppedVideos(e.Data);
-            if (files.Count > 0)
-                OpenFiles(files);
+            OpenDroppedFiles(e.Data, false);
             e.Handled = true;
+        }
+
+        private void OnPlaylistDrop(object sender, DragEventArgs e)
+        {
+            OpenDroppedFiles(e.Data, true);
+            e.Handled = true;
+        }
+
+        private void OpenDroppedFiles(IDataObject data, bool append)
+        {
+            List<string> files = GetDroppedVideos(data);
+            if (files.Count == 0)
+                return;
+            if (append)
+                AddFiles(files);
+            else
+                OpenFiles(files);
         }
 
         private static List<string> GetDroppedVideos(IDataObject data)

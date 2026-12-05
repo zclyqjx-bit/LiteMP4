@@ -115,6 +115,15 @@ class IpcTests(unittest.TestCase):
         self.assertIn("--hwdec=no", args)
         self.assertIn("--ao=alsa", args)
 
+    def test_mpv_space_fallback_binding(self):
+        from player_backend import MPV_INPUT_CONF
+        for binding in ("SPACE cycle pause", "LEFT seek -5", "RIGHT seek 5",
+                        "Shift+LEFT seek -30", "Shift+RIGHT seek 30"):
+            self.assertIn(binding, MPV_INPUT_CONF.splitlines())
+        args = build_mpv_arguments()
+        self.assertIn("--input-vo-keyboard=yes", args)
+        self.assertIn("--input-default-bindings=no", args)
+
     def test_process_quality_filters(self):
         class FakeBackend(MpvProcess):
             def __init__(self):

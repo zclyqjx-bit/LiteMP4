@@ -81,6 +81,16 @@ def main():
             check("时间格式化", app.format_time(65) == "01:05" and app.format_time(3661) == "01:01:01")
 
             app.root.update_idletasks()
+            check("作者栏显示", "沂州小帅" in app.author_label.cget("text")
+                  and "zclyqjx@163.com" in app.author_label.cget("text"))
+            check("快捷键提示", "空格 播放/暂停" in app.hint_label.cget("text")
+                  and "快退/快进" in app.hint_label.cget("text"))
+            check("提示位于全屏按钮左侧且留有间距",
+                  app.hint_label.winfo_rootx() + app.hint_label.winfo_width()
+                  < app.fullscreen_button.winfo_rootx())
+            check("提示处于中间区域",
+                  app.hint_label.winfo_rootx() > app.play_button.winfo_rootx()
+                  and app.hint_label.cget("anchor") == "center")
             check("控制栏位于视频窗口下方",
                   app.controls.winfo_rooty() >= app.video_frame.winfo_rooty()
                   + app.video_frame.winfo_height() - 2)

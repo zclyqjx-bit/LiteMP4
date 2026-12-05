@@ -19,7 +19,7 @@ import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
 DIST = ROOT.parent / "dist"
-VERSION = "1.1-4"
+VERSION = "1.1-15"
 PACKAGE = f"litemp4_{VERSION}_all"
 APP_SOURCES = ("litemp4.py", "ui.py", "player_backend.py", "playlist_model.py")
 EXECUTABLES = {"usr/bin/litemp4", "DEBIAN/postinst", "DEBIAN/postrm"}
@@ -244,6 +244,10 @@ def verify_deb(path):
                 raise ValueError("Missing application file: " + name)
             if files[name].mode != mode:
                 raise ValueError("Invalid application file mode: " + name)
+        if (ROOT / "vendor").is_dir():
+            vendored = "usr/share/litemp4/vendor/tkinterdnd2/__init__.py"
+            if vendored not in files:
+                raise ValueError("Missing vendored tkinterdnd2 package")
         for item in archive.getmembers():
             if item.name.startswith("/") or ".." in item.name.split("/"):
                 raise ValueError("Unsafe path in package: " + item.name)
@@ -272,6 +276,9 @@ def main():
         share.mkdir(parents=True)
         for name in APP_SOURCES:
             shutil.copy2(ROOT / name, share / name)
+        vendor = ROOT / "vendor"
+        if vendor.is_dir():  # Bundled tkinterdnd2 for out-of-box drag-and-drop.
+            shutil.copytree(vendor, share / "vendor")
         write(stage / "usr/bin/litemp4", LAUNCHER, 0o755)
         write(stage / "usr/share/applications/litemp4.desktop", DESKTOP)
         icon_path = stage / "usr/share/icons/hicolor/scalable/apps/litemp4.svg"

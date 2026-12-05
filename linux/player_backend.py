@@ -14,6 +14,17 @@ class MpvError(RuntimeError):
     pass
 
 
+# Fallback bindings active only while the mpv surface owns X11 focus.
+# Kept identical to the Tk shortcuts: arrows seek 5 s, Shift+arrows 30 s.
+MPV_INPUT_CONF = (
+    "SPACE cycle pause\n"
+    "LEFT seek -5\n"
+    "RIGHT seek 5\n"
+    "Shift+LEFT seek -30\n"
+    "Shift+RIGHT seek 30\n"
+)
+
+
 class MpvTimeout(MpvError):
     """mpv did not answer in time, usually because it is busy opening a file."""
 
@@ -64,7 +75,7 @@ def build_mpv_arguments(video_window=None, external=False):
     args = [
         "mpv", "--no-config", "--idle=yes", "--no-terminal", "--force-window=immediate",
         "--osc=no", "--osd-level=0", "--load-scripts=no", "--ytdl=no",
-        "--input-default-bindings=no", "--input-vo-keyboard=no", "--input-cursor=no",
+        "--input-default-bindings=no", "--input-vo-keyboard=yes", "--input-cursor=no",
         "--video-sync=audio", "--framedrop=decoder+vo",
         # threads=0 lets FFmpeg match the real CPU core count instead of
         # oversubscribing small CPUs with a hardcoded thread count.
@@ -100,6 +111,7 @@ class MpvProcess:
         self.process = None
         self.connection = None
         self.socket_path = None
+        self.input_conf_path = None
         self.stderr_thread = None
         self.last_error = ""
         self.consecutive_timeouts = 0
@@ -114,6 +126,11 @@ class MpvProcess:
             self.socket_path.unlink()
         args = build_mpv_arguments(self.video_window, self.external)
         args.append("--input-ipc-server=" + str(self.socket_path))
+        # Space and arrow seeking are mirrored inside the mpv window;
+        # all other shortcuts stay with the Tk UI.
+        self.input_conf_path = Path(tempfile.gettempdir()) / f"litemp4-{os.getpid()}-{time.time_ns()}.conf"
+        self.input_conf_path.write_text(MPV_INPUT_CONF, encoding="utf-8")
+        args.append("--input-conf=" + str(self.input_conf_path))
         self.process = subprocess.Popen(args, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
         self.stderr_thread = threading.Thread(target=self._read_stderr, daemon=True)
         self.stderr_thread.start()
@@ -212,6 +229,7 @@ class MpvProcess:
                 "avsync": self.get("avsync", 0.0) or 0.0,
                 "fps": self.get("estimated-vf-fps", 0.0) or 0.0,
                 "codec": self.get("video-format", "") or "",
+                "path": self.get("path", "") or "",
                 "width": self.get("video-params/w", 0) or 0,
                 "height": self.get("video-params/h", 0) or 0,
                 "output_width": self.get("video-out-params/w", 0) or 0,
@@ -242,3 +260,9 @@ class MpvProcess:
             except FileNotFoundError:
                 pass
             self.socket_path = None
+        if self.input_conf_path is not None:
+            try:
+                self.input_conf_path.unlink()
+            except FileNotFoundError:
+                pass
+            self.input_conf_path = None

@@ -17,6 +17,9 @@ class FakeRoot:
     def after_cancel(self, identifier):
         self.callbacks.pop(identifier, None)
 
+    def focus_set(self):
+        pass
+
     def fire(self, identifier):
         callback = self.callbacks.pop(identifier)
         callback()

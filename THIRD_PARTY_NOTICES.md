@@ -23,3 +23,14 @@ The DLL includes mpv, FFmpeg, dav1d and their dependencies. mpv is distributed u
 - DLL SHA-256: `7CDF5782871F20413CF14623C52069244401C0A69A891CD155E81D1F77FF0D6A`
 
 The player itself does not load libmpv for files supported by the Windows backend. No part of VLC is used.
+
+## tkinterdnd2 and tkdnd (Linux)
+
+`linux/vendor/` contains the tkinterdnd2 0.7.0 distribution files used for out-of-box Linux drag-and-drop support, including Tcl 8/9 native libraries for Linux x64 and arm64.
+
+- tkinterdnd2 source: https://github.com/Eliav2/tkinterdnd2
+- tkdnd source: https://github.com/petasis/tkdnd
+- tkinterdnd2 license: MIT; preserved in `linux/vendor/tkinterdnd2-0.7.0.dist-info/licenses/LICENSE`.
+- tkdnd license and copyright notices: preserved verbatim in the Tcl files under `linux/vendor/tkinterdnd2/tkdnd/`.
+
+The native libraries are loaded only for the platform and Tcl ABI selected by tkinterdnd2. They are not Windows executables and are not used by the Windows player.

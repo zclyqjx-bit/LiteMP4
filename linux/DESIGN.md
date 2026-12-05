@@ -26,5 +26,5 @@
 - Windows 版通过 `HwndHost` 嵌入 libmpv；Linux 版通过 X11 `--wid` 嵌入 mpv 子窗口。
 - Wayland 没有统一窗口 ID 协议，提供 `LITEMP4_EXTERNAL=1` 的独立 mpv 窗口回退方案。
 - Linux 托盘取决于桌面环境。`pystray` 和 Pillow 是可选依赖，缺失时退化为普通任务栏最小化，不阻塞播放器；托盘菜单回调经队列转交 Tk 主线程，避免跨线程操作界面。
-- 文件拖放由可选依赖 `tkinterdnd2` 提供，缺失时窗口正常创建，仅提示改用打开对话框。
+- 文件拖放使用 `vendor/` 内置的 `tkinterdnd2`（Linux x64/arm64 原生库随包分发），无需 pip。整个窗口均为放置目标：列表区域追加、其余区域替换，支持文件夹递归；播放中视频画面由 mpv 子窗口接管拖放，UI 通过详细轮询中的 `path` 属性比对（带 3 秒切换防抖）把外部打开的文件同步回播放列表。
 - mpv 使用发行版包管理器安装，不把 Windows 的 `libmpv-2.dll` 复制到 Linux。

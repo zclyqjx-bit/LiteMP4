@@ -4,12 +4,12 @@
 
 ## 下载
 
-前往 [GitHub Releases](https://github.com/zclyqjx-bit/LiteMP4/releases/latest) 下载当前版本（Windows v1.7.5 / Linux 1.1-4）：
+前往 [GitHub Releases](https://github.com/zclyqjx-bit/LiteMP4/releases/latest) 下载当前版本（Windows v1.7.6 / Linux 1.1-15）：
 
-- `LiteMP4-Setup-v1.7.5.exe`：Windows 10/11 64 位安装程序，默认仅为当前用户安装，无需管理员权限。
-- `LiteMP4-Portable-v1.7.5.zip`：Windows 便携版，解压后保留 `LiteMP4.exe` 与同级的 `runtime/` 文件夹。
-- `litemp4_1.1-4_all.deb`：Deepin/Debian/Ubuntu 的 Linux 安装包。
-- `LiteMP4-Linux-v1.1-4.zip`：Linux 完整源码包。
+- `LiteMP4-Setup-v1.7.6.exe`：Windows 10/11 64 位安装程序，默认仅为当前用户安装，无需管理员权限。
+- `LiteMP4-Portable-v1.7.6.zip`：Windows 便携版，解压后保留 `LiteMP4.exe` 与同级的 `runtime/` 文件夹。
+- `litemp4_1.1-15_all.deb`：Deepin/Debian/Ubuntu 的 Linux 安装包。
+- `LiteMP4-Linux-v1.1-15.zip`：Linux 完整源码包。
 - `SHA256SUMS.txt`：上述四个附件的 SHA-256 校验值。
 
 GitHub 也自动提供对应提交的完整源代码压缩包，历史版本可在 Releases 页面查看。Windows 安装程序当前未购买代码签名证书，SmartScreen 可能提示“未知发布者”；下载后请核对对应版本的 SHA-256。
@@ -20,7 +20,7 @@ GitHub 也自动提供对应提交的完整源代码压缩包，历史版本可�
 
 支持 MP4/M4V、MKV、MOV、AVI、WMV、FLV、WebM、TS/M2TS/MTS、MPG/MPEG/MPE/MPV/M2V、VOB、3GP/3G2、RM/RMVB、ASF、DIVX、F4V、OGV。系统可解码时使用轻量后端，其他容器或编码自动使用 libmpv。
 
-打开对话框支持多选，也可以一次把多个视频拖入窗口。当前文件结束后等待 0.7 秒自动播放下一个，最后一集结束后停止。重新选择文件会替换当前列表，列表仅保存在内存中，不写播放历史。
+打开对话框支持多选，也可以一次把多个视频拖入窗口。资源管理器多选打开由同一实例接收全部文件并连续播放。当前文件结束后等待 0.7 秒自动播放下一个，最后一集结束后停止。重新选择文件会替换当前列表，列表仅保存在内存中，不写播放历史。拖入播放列表区域会追加文件且不中断当前播放，拖入视频画面区域则替换列表。
 
 多文件打开时自动在右侧显示播放列表，当前项高亮；双击条目即可切换。支持 Shift 连续选择和 Ctrl 非连续选择，右键选择“播放选定文件”可按原列表顺序连续播放所选内容，删除操作会同时处理所有选定项。点击“列表”或按 L 可显示/隐藏列表，全屏时自动收起并在退出后恢复。点击“置顶”或按 T 可置顶/取消置顶，激活时按钮显示“取消置顶”，全屏切换不会改变用户选择。
 
@@ -95,10 +95,10 @@ GitHub 源码仓库不直接保存超过单文件大小限制的第三方 DLL。
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\build.ps1
 powershell -ExecutionPolicy Bypass -File .\tools\build_installer.ps1
-python .\tools\package_release.py 1.7.5
+python .\tools\package_release.py 1.7.6
 ```
 
-安装程序构建需要 Inno Setup 5/6；便携版打包脚本只需要 Python 标准库。`tools/build_installer.ps1` 会生成适用于 64 位 Windows 10/11 的 `dist/LiteMP4-Setup-v1.7.5.exe`。
+安装程序构建需要 Inno Setup 5/6；便携版打包脚本只需要 Python 标准库。`tools/build_installer.ps1` 会生成适用于 64 位 Windows 10/11 的 `dist/LiteMP4-Setup-v1.7.6.exe`。
 
 ## 开发验证
 
@@ -152,8 +152,8 @@ python .\tests\benchmark_player.py "D:\Videos\hevc-main10.mp4"
 
 `linux/` 目录提供同一播放器的 Linux 实现（Python3 + Tkinter + 系统 mpv，不依赖 .NET 和 Windows DLL），适用于 Deepin、Debian、Ubuntu 等发行版：
 
-- `dist/litemp4_1.1-4_all.deb`：Deepin/Debian/Ubuntu 安装包，执行 `sudo apt install ./litemp4_1.1-4_all.deb` 后从开始菜单启动"轻播 Lite"，依赖由 apt 自动解决。
-- `dist/LiteMP4-Linux-v1.1-4.zip`：完整源码包，解压后运行 `python3 litemp4.py`（需先安装 `mpv` 和 `python3-tk`）。
+- `dist/litemp4_1.1-15_all.deb`：Deepin/Debian/Ubuntu 安装包，执行 `sudo apt install ./litemp4_1.1-15_all.deb` 后从开始菜单启动"轻播 Lite"，依赖由 apt 自动解决。
+- `dist/LiteMP4-Linux-v1.1-15.zip`：完整源码包，解压后运行 `python3 litemp4.py`（需先安装 `mpv` 和 `python3-tk`）。
 
 Linux 版保留了播放列表自然排序、多选编辑、单曲循环、置顶、全屏、托盘、文件拖入和高分辨率流畅模式等特性，快捷键与 Windows 版一致。详细说明见 `linux/README.md` 和 `linux/DESIGN.md`。
 
